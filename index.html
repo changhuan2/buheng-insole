@@ -5,12 +5,17 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="theme-color" content="#176c5d" />
     <meta name="referrer" content="no-referrer" />
-    <title>步衡 · 家人守护</title>
+    <title>步衡 · 七通道自动检测</title>
     <link rel="icon" href="icon.svg" />
-    <link rel="stylesheet" href="style.css?v=4" />
-    <script src="incident-engine.js?v=4" defer></script>
-    <script src="local-store.js?v=4" defer></script>
-    <script src="app.js?v=4" defer></script>
+    <link rel="stylesheet" href="style.css?v=5" />
+    <link rel="stylesheet" href="devices.css?v=5" />
+    <script src="incident-engine.js?v=5" defer></script>
+    <script src="local-store.js?v=5" defer></script>
+    <script src="device-config.js?v=5" defer></script>
+    <script src="device-core.js?v=5" defer></script>
+    <script src="ble.js?v=5" defer></script>
+    <script src="device-session.js?v=5" defer></script>
+    <script src="app.js?v=5" defer></script>
   </head>
   <body>
     <header class="topbar">
@@ -20,27 +25,32 @@
         ></a
       >
       <nav aria-label="页面导航">
-        <a href="#care">守护总览</a><a href="#history">事件记录</a
-        ><a href="#about">演示说明</a>
+        <a href="#devices">鞋垫连接</a><a href="#care">守护状态</a
+        ><a href="#history">事件记录</a>
       </nav>
-      <span class="pill green">同页功能展示</span>
+      <span class="pill green" id="mode-badge">设备自动检测</span>
     </header>
     <main>
       <section class="hero" id="care">
         <div class="hero-copy">
-          <span class="eyebrow">BUHENG · CARE FOR EVERY STEP</span>
-          <h1>把每一次求助，<br />变成及时的回应。</h1>
+          <span class="eyebrow">BUHENG · SEVEN CHANNEL MONITOR</span>
+          <h1>发现疑似跌倒，<br />及时确认是否需要帮助。</h1>
           <p>
-            老人确认、监护提醒、事件处理，集中在一个页面。<br />体验一次从疑似跌倒到家人回应的完整过程。
+            连接双鞋，采集站立基准，开始自动检测。<br />老人确认与监护提醒，集中在同一页面。
           </p>
+          <label class="mode-picker"
+            >当前模式<select id="mode">
+              <option value="device">设备自动检测</option>
+              <option value="demo">功能演示（模拟事件）</option>
+            </select></label
+          >
           <div class="hero-buttons">
-            <button id="start-demo" class="button primary">模拟疑似跌倒</button
-            ><button id="direct-help" class="button outline">
-              体验一键求助
-            </button>
+            <button id="start-demo" class="button primary">
+              连接并准备检测</button
+            ><button id="direct-help" class="button outline">一键求助</button>
           </div>
-          <p class="scope">
-            功能演示 · 提醒仅在本机网页显示 · 未启用自动跌倒识别
+          <p class="scope" id="scope-line">
+            右脚H1已排除 · 只在本机网页提醒 · 请保持页面前台
           </p>
         </div>
         <div class="hero-art" aria-hidden="true">
@@ -58,84 +68,194 @@
                 stroke-linejoin="round"
                 stroke-linecap="round"
               /></svg
-            ><span>让家人看见需要</span>
+            ><span>七路实测压力 · 自动候选</span>
           </div>
-          <span class="art-note">10 秒确认 · 及时回应</span>
+          <span class="art-note">10 秒确认 · 网页报警</span>
         </div>
       </section>
-      <div id="storage-warning" class="notice warning" role="status" hidden>
-        浏览器无法保存本机记录，刷新后可能丢失。请保持当前页面打开。
+      <div id="storage-warning" class="notice warning" hidden>
+        浏览器无法保存本机记录，刷新后可能丢失，请保持当前页面打开。
       </div>
-      <div id="resume-note" class="notice warning" role="status" hidden>
-        页面刚从后台或刷新恢复。已补算倒计时；后台暂停期间，网页无法保证准时弹窗。
+      <div id="resume-note" class="notice warning" hidden>
+        页面从后台或刷新恢复。已有求助已按原期限补算；后台暂停期间不保证准时弹窗，请重新开始设备检测。
       </div>
+      <section class="device-section" id="devices">
+        <div class="section-heading">
+          <div>
+            <span class="eyebrow">DEVICE CONNECTION</span>
+            <h2>七路压力，双鞋检测</h2>
+          </div>
+          <span class="pill amber">右脚 H1 故障，固定排除</span>
+        </div>
+        <div class="device-guide">
+          <b>使用顺序</b><span>连接左鞋和右鞋</span
+          ><span>双脚正常站稳，采集基准</span><span>再点击“开始自动检测”</span>
+        </div>
+        <div class="device-grid">
+          <article class="panel device-card">
+            <div class="panel-heading">
+              <div class="role-icon">L</div>
+              <div>
+                <span class="eyebrow">左脚</span>
+                <h2 id="device-name-L">尚未连接</h2>
+              </div>
+              <span class="pill" id="link-state-L">未连接</span>
+            </div>
+            <p id="device-info-L" class="note">检测使用 H1、H2、H3、H4。</p>
+            <div class="sensor-grid">
+              <div><span>H1 拇趾</span><strong id="f-L-0">—</strong></div>
+              <div><span>H2 小趾</span><strong id="f-L-1">—</strong></div>
+              <div><span>H3 中足外侧</span><strong id="f-L-2">—</strong></div>
+              <div><span>H4 脚跟</span><strong id="f-L-3">—</strong></div>
+            </div>
+            <div class="ratio-row">
+              <span>相对站立负载</span><strong id="ratio-L">—</strong
+              ><small id="low-L">连续减载：—</small>
+            </div>
+            <svg
+              class="trend"
+              viewBox="0 0 360 80"
+              role="img"
+              aria-label="左脚相对负载趋势"
+            >
+              <line x1="0" x2="360" y1="74" y2="74" class="threshold-line" />
+              <polyline id="trace-L" points="" />
+            </svg>
+            <p id="base-L" class="note">站立基准：尚未采集</p>
+            <div class="hero-buttons">
+              <button id="connect-L" class="button primary">连接左鞋</button
+              ><button id="disconnect-L" class="button outline" disabled>
+                断开
+              </button>
+            </div>
+          </article>
+          <article class="panel device-card">
+            <div class="panel-heading">
+              <div class="role-icon">R</div>
+              <div>
+                <span class="eyebrow">右脚</span>
+                <h2 id="device-name-R">尚未连接</h2>
+              </div>
+              <span class="pill" id="link-state-R">未连接</span>
+            </div>
+            <p id="device-info-R" class="note">
+              检测只用 H2、H3、H4，H1不参与任何负载计算。
+            </p>
+            <div class="sensor-grid">
+              <div class="excluded">
+                <span>H1 已排除</span><strong>不计入</strong>
+              </div>
+              <div><span>H2 小趾</span><strong id="f-R-1">—</strong></div>
+              <div><span>H3 中足外侧</span><strong id="f-R-2">—</strong></div>
+              <div><span>H4 脚跟</span><strong id="f-R-3">—</strong></div>
+            </div>
+            <div class="ratio-row">
+              <span>相对站立负载</span><strong id="ratio-R">—</strong
+              ><small id="low-R">连续减载：—</small>
+            </div>
+            <svg
+              class="trend"
+              viewBox="0 0 360 80"
+              role="img"
+              aria-label="右脚三路相对负载趋势"
+            >
+              <line x1="0" x2="360" y1="74" y2="74" class="threshold-line" />
+              <polyline id="trace-R" points="" />
+            </svg>
+            <p id="base-R" class="note">站立基准：尚未采集</p>
+            <div class="hero-buttons">
+              <button id="connect-R" class="button primary">连接右鞋</button
+              ><button id="disconnect-R" class="button outline" disabled>
+                断开
+              </button>
+            </div>
+          </article>
+        </div>
+        <div class="monitor-toolbar">
+          <div>
+            <strong id="monitor-title">等待连接两只鞋</strong>
+            <p id="monitor-message">
+              需要配套V5芯片程序；普通压力快照不能启动自动检测。
+            </p>
+          </div>
+          <div class="toolbar-buttons">
+            <button id="calibrate" class="button outline" disabled>
+              采集站立基准（3秒）</button
+            ><button id="arm" class="button primary" disabled>
+              开始自动检测</button
+            ><button id="stop" class="button outline" disabled>暂停检测</button>
+          </div>
+        </div>
+        <p class="note" id="device-help">
+          请在支持网页蓝牙的浏览器中打开HTTPS网页，保持双鞋供电。图表仅显示趋势，连续减载计时在芯片本地采样时完成。
+        </p>
+      </section>
       <section class="journey" aria-label="求助流程">
-        <div id="stage-1" class="journey-step">
+        <div class="journey-step" id="stage-1">
           <span>1</span>
-          <div><strong>出现疑似跌倒</strong><small>开始确认</small></div>
+          <div>
+            <strong>疑似跌倒候选</strong><small>七路压力自动检测</small>
+          </div>
         </div>
-        <i aria-hidden="true"></i>
-        <div id="stage-2" class="journey-step">
+        <i></i>
+        <div class="journey-step" id="stage-2">
           <span>2</span>
-          <div><strong>10 秒内回应</strong><small>选择是否需要帮助</small></div>
+          <div><strong>10秒内回应</strong><small>选择是否需要帮助</small></div>
         </div>
-        <i aria-hidden="true"></i>
-        <div id="stage-3" class="journey-step">
+        <i></i>
+        <div class="journey-step" id="stage-3">
           <span>3</span>
-          <div><strong>监护人核实</strong><small>确认收到与处理</small></div>
+          <div><strong>监护人核实</strong><small>同页确认和处理</small></div>
         </div>
       </section>
       <div class="section-heading">
         <div>
           <span class="eyebrow">ONE PAGE, TWO ROLES</span>
-          <h2>一页，看见两端的回应</h2>
+          <h2>老人确认，监护人及时回应</h2>
         </div>
         <label class="sound-control"
           ><input id="sound" type="checkbox" />开启提醒声音</label
         >
       </div>
       <section class="care-grid" aria-label="老人和监护人功能区">
-        <article class="panel elder-panel">
+        <article class="panel">
           <div class="panel-heading">
-            <div class="role-icon" aria-hidden="true">♡</div>
+            <div class="role-icon">♡</div>
             <div>
               <span class="eyebrow">老人确认区</span>
               <h2><span id="elder-name">长者</span>，您需要帮助吗？</h2>
             </div>
-            <span class="pill" id="elder-pill">等待演示</span>
+            <span id="elder-pill" class="pill">等待检测</span>
           </div>
           <div class="elder-state">
-            <div id="elder-symbol" class="state-symbol" aria-hidden="true">
-              ✓
-            </div>
-            <h3 id="elder-title">安心出行，家人在身边</h3>
+            <div id="elder-symbol" class="state-symbol">✓</div>
+            <h3 id="elder-title">连接并准备设备检测</h3>
             <p id="elder-message">
-              点击上方“模拟疑似跌倒”，体验 10
-              秒确认。需要帮助会立即生成网页提醒；未回应时也会生成提醒。
+              请先连接双鞋，正常站稳采集基准，再开始自动检测。
             </p>
             <div class="inline-countdown" id="inline-countdown" hidden>
               <strong id="inline-seconds">10</strong><span>秒确认窗口</span>
             </div>
           </div>
           <div class="elder-facts">
-            <span>需要帮助：立即提醒</span><span>不需要帮助：取消本次求助</span
-            ><span>未回应：10 秒后提醒</span>
+            <span>需要帮助：立即提醒</span><span>不需要帮助：取消求助</span
+            ><span>未回应：10秒后提醒</span>
           </div>
         </article>
         <article class="panel guardian-panel" id="guardian-panel">
           <div class="panel-heading">
-            <div class="role-icon" aria-hidden="true">⌂</div>
+            <div class="role-icon">⌂</div>
             <div>
               <span class="eyebrow">监护人提醒区</span>
               <h2>每一次需要，都认真回应</h2>
             </div>
             <span class="pill" id="guardian-pill">暂无求助</span>
           </div>
-          <div class="guardian-state" id="guardian-state">
-            <span class="guardian-state-icon" aria-hidden="true">◌</span>
-            <h3 id="guardian-title">等待家人的回应</h3>
+          <div class="guardian-state">
+            <span class="guardian-state-icon">◌</span>
+            <h3 id="guardian-title">等待设备检测或主动求助</h3>
             <p id="guardian-message">
-              产生求助后，这里会显示提醒原因、时间和处理状态，并弹出网页提醒。
+              产生求助后，将在本页显示提醒原因与处理状态。
             </p>
             <p class="guardian-time" id="guardian-time"></p>
             <div class="guardian-actions" id="guardian-actions" hidden>
@@ -147,86 +267,92 @@
               </button>
             </div>
           </div>
-          <p class="panel-note">本页演示提醒，不代表消息已发送至另一部手机。</p>
+          <p class="panel-note">
+            同页提醒，不向另一部手机发送消息；“未回应”不代表晕倒诊断。
+          </p>
         </article>
       </section>
-      <section class="summary" aria-label="本机演示统计">
-        <div><span>演示事件</span><strong id="stat-total">0</strong></div>
+      <section class="summary">
+        <div><span>本机事件</span><strong id="stat-total">0</strong></div>
         <div><span>待核实求助</span><strong id="stat-pending">0</strong></div>
         <div><span>取消求助</span><strong id="stat-cancelled">0</strong></div>
         <div><span>已核实处理</span><strong id="stat-resolved">0</strong></div>
       </section>
-      <section id="history" class="history-section">
+      <section id="history">
         <div class="section-heading">
           <div>
             <span class="eyebrow">CARE TIMELINE</span>
-            <h2>每一次回应，都有记录</h2>
+            <h2>事件与检测记录</h2>
           </div>
-          <button id="export" class="text-button">导出演示记录</button>
+          <button id="export" class="text-button">导出本机记录</button>
         </div>
         <div id="history-list" class="history-list"></div>
       </section>
-      <section id="about" class="about-grid">
+      <section class="about-grid" id="about">
         <article class="panel">
-          <span class="eyebrow">简单开始</span>
-          <h2>三种情况，一次讲清楚</h2>
+          <span class="eyebrow">测试说明</span>
+          <h2>检测与报警是两个阶段</h2>
           <ol class="guide">
             <li>
-              <b>不需要帮助</b>
+              <b>检测到疑似跌倒</b>
               <p>
-                触发模拟后，在 10 秒内选择“不需要帮助”，记录显示本次求助已取消。
+                单脚相对站立负载低于10%持续至少0.8秒，产生候选。左4路、右3路分别计算。
               </p>
             </li>
             <li>
-              <b>需要帮助</b>
-              <p>选择“需要帮助”，立即在监护人区域显示求助，并弹出网页提醒。</p>
+              <b>进入10秒确认</b>
+              <p>
+                选择需要帮助立即提醒，不需要帮助取消；没有回应则自动生成本页求助提醒。
+              </p>
             </li>
             <li>
-              <b>没有回应</b>
-              <p>触发后不操作，倒计时结束自动显示“10 秒未回应，请联系核实”。</p>
+              <b>核实后重新开始</b>
+              <p>
+                确认收到不等于已处理。事件结束后请站稳，再重新开始设备检测。
+              </p>
             </li>
           </ol>
-          <p class="note">“未回应”表示没有收到选择，不用于判断老人是否晕倒。</p>
+          <p class="note">
+            压力规则属于工程测试，坐下、脱鞋或单脚悬空也可能触发；不能作为可靠识别所有老人跌倒的已验证结论。不要让老人主动摔倒测试。
+          </p>
         </article>
         <article class="panel">
-          <span class="eyebrow">演示设置</span>
-          <h2>让展示更贴近你们的项目</h2>
+          <span class="eyebrow">本机设置</span>
+          <h2>展示称呼与使用范围</h2>
           <form id="profile-form">
-            <label for="name">页面中的长者称呼</label>
+            <label for="name">长者称呼</label>
             <div class="name-row">
               <input
                 id="name"
                 maxlength="20"
                 placeholder="例如：张奶奶"
                 autocomplete="off"
-              /><button class="button outline" type="submit">保存称呼</button>
+              /><button type="submit" class="button outline">保存称呼</button>
             </div>
           </form>
           <details>
-            <summary>这个版本可以展示什么？</summary>
+            <summary>右脚H1怎样排除？</summary>
             <p>
-              老人弹窗、10
-              秒确认、即时求助、监护人网页提醒、确认收到、处理完成及事件记录均在同一页面运行。
-            </p>
-            <p>
-              当前使用模拟按钮触发，不连接鞋垫分类器。记录保存在当前浏览器，不会通过
-              GitHub
-              在不同手机之间同步。关闭或锁屏可能暂停页面，不能保证后台准时报警。
-            </p>
-            <p>
-              本版无需注册、服务器配对或通知权限。姓名和演示记录仅保存在本机浏览器。
+              右鞋程序只对H2～H4采集基准并检测；网页要求右鞋使用14号掩码，并用同样三路重新核对负载比。没有使用估算H1。
             </p>
           </details>
           <details>
-            <summary>为什么新演示按钮有时不可用？</summary>
+            <summary>如何安全测试？</summary>
             <p>
-              当前确认尚未结束，或求助尚未核实处理。请先回应，或在监护人区域确认收到并完成处理；新事件不会覆盖已有求助。
+              先用手对传感器施压建立台架测试基准，验证短暂减载和持续减载，再在有人陪护的安全环境做佩戴测试。台架结果不能替代实际老人验证。
+            </p>
+          </details>
+          <details>
+            <summary>锁屏、断连和重启会怎样？</summary>
+            <p>
+              网页暂停时不保证准时提醒；连接过期会暂停检测，不会当成跌倒或安全恢复。已有10秒确认保持原期限，恢复页面后补算。重新上电或刷新后需重新准备并开始检测。
             </p>
           </details>
         </article>
       </section>
       <footer>
-        <span>步衡 · 家人守护</span><span>同页功能展示 V4 · 工程演示</span>
+        <span>步衡 · 七通道自动检测 V5</span
+        ><span>工程测试 · 本机网页提醒</span>
       </footer>
     </main>
     <dialog
@@ -235,11 +361,11 @@
       aria-describedby="confirm-description"
     >
       <div class="dialog-body">
-        <span class="pill amber">疑似跌倒 · 功能演示</span>
-        <div class="dialog-icon" aria-hidden="true">!</div>
+        <span class="pill amber" id="confirm-source">设备检测 · 疑似跌倒</span>
+        <div class="dialog-icon">!</div>
         <h2 id="confirm-title">您需要帮助吗？</h2>
         <p id="confirm-description">
-          请根据您现在的情况选择。<br />10 秒内未回应，也会在本页提醒监护人。
+          请根据现在的情况选择。<br />10秒未回应，也会在本页提醒监护人。
         </p>
         <div class="countdown">
           <strong id="seconds">10</strong><span>秒后生成网页求助提醒</span>
@@ -248,7 +374,9 @@
           <button id="yes" class="button danger">需要帮助</button
           ><button id="no" class="button safe">不需要帮助</button>
         </div>
-        <p class="dialog-note">演示提醒仅在当前浏览器中显示。</p>
+        <p class="dialog-note" id="confirm-note">
+          检测结果是疑似候选，请据实回应。
+        </p>
       </div>
     </dialog>
     <dialog
@@ -257,18 +385,18 @@
       aria-describedby="alert-description"
     >
       <div class="dialog-body">
-        <span class="pill red">监护人提醒 · 功能演示</span>
-        <div class="dialog-icon" aria-hidden="true">!</div>
+        <span class="pill red" id="alert-source">监护人网页提醒</span>
+        <div class="dialog-icon">!</div>
         <h2 id="alert-title">家人需要您及时回应</h2>
-        <p id="alert-description">疑似跌倒，10 秒未回应，请立即联系核实。</p>
+        <p id="alert-description">疑似跌倒后未回应，请立即联系核实。</p>
         <p id="alert-time" class="note"></p>
         <div class="dialog-buttons">
           <button id="alert-ack" class="button danger">
             我已看到，正在联系</button
           ><button id="alert-later" class="button outline">稍后查看</button>
         </div>
-        <p class="dialog-note">
-          确认收到后，仍需实际核实情况。此处为本机网页演示。
+        <p class="dialog-note" id="alert-note">
+          确认看到后仍需核实，消息只在本页显示。
         </p>
       </div>
     </dialog>

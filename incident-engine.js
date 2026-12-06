@@ -4,11 +4,11 @@
 })(globalThis, function () {
   "use strict";
   const WINDOW_MS = 10000;
-  function create({ id, at, source = "test" }) {
+  function create({ id, at, source = "demo" }) {
     if (
       !id ||
       !Number.isSafeInteger(at) ||
-      !["test", "device", "manual"].includes(source)
+      !["demo", "device", "manual"].includes(source)
     )
       throw Error("Invalid incident");
     return {

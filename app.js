@@ -1,7 +1,9 @@
 (() => {
   "use strict";
   const $ = (id) => document.getElementById(id);
-  // All records are explicitly local tests. No fetch, Push API, BLE or remote credentials.
+  // Device candidates and demo records have separate, explicit sources.
+  let mode = "device",
+    session;
   const memory = new Map();
   let storage,
     storageAvailable = true;
@@ -109,8 +111,8 @@
     if (!store.rows.length) {
       const empty = node("div", undefined, "empty");
       empty.append(
-        node("strong", "还没有演示记录"),
-        node("p", "从“模拟疑似跌倒”开始，体验家人之间的一次回应。"),
+        node("strong", "还没有本机事件记录"),
+        node("p", "设备自动候选、主动求助与模拟演示会分别标记。"),
       );
       list.append(empty);
       return;
@@ -122,7 +124,11 @@
       body.append(
         node(
           "span",
-          "本机功能演示",
+          r.source === "device"
+            ? "设备自动候选"
+            : r.source === "manual"
+              ? "主动求助（本机）"
+              : "模拟演示（非设备检测）",
           "pill " +
             (r.phase === "alert"
               ? "red"
@@ -143,6 +149,16 @@
                 ? "已确认收到，等待核实处理。"
                 : "网页提醒已显示，等待监护人确认。";
       body.append(node("p", detail));
+      if (r.source === "device")
+        body.append(
+          node(
+            "p",
+            (r.meta.foot === "R" ? "右脚H2～H4" : "左脚H1～H4") +
+              "触发；连续减载 " +
+              ((r.meta.lowMs || 0) / 1000).toFixed(2) +
+              " 秒；右H1始终排除。",
+          ),
+        );
       if (r.alertedAt !== null)
         body.append(
           node(
@@ -176,6 +192,13 @@
   function openAlert(r) {
     if (!r) return;
     close($("confirm-dialog"));
+    $("alert-source").textContent =
+      r.source === "demo"
+        ? "模拟演示 · 监护人提醒"
+        : r.source === "device"
+          ? "设备候选 · 监护人提醒"
+          : "主动求助 · 监护人提醒";
+    $("alert-note").textContent = "确认看到后仍需核实，消息只在本机页面显示。";
     $("alert-description").textContent =
       r.reason === "help_requested"
         ? title + "选择了“需要帮助”，请及时联系并核实情况。"
@@ -193,15 +216,38 @@
       confirm = a?.phase === "confirming" ? a : null;
     $("storage-warning").hidden = store.persistent;
     $("elder-name").textContent = title;
-    $("start-demo").disabled = !!a;
+    $("start-demo").disabled =
+      !!a ||
+      !!session?.busy ||
+      !!session?.calibration ||
+      !!session?.model.watching;
     $("direct-help").disabled = !!a;
+    $("mode").disabled = !!a;
+    $("mode-badge").textContent =
+      mode === "device" ? "七路设备自动检测" : "功能演示（模拟）";
+    $("start-demo").textContent =
+      mode === "demo"
+        ? "模拟疑似跌倒"
+        : session?.model.watching
+          ? "自动检测中"
+          : session?.calibratedThisSession && session?.model.ready(Date.now())
+            ? "开始自动检测"
+            : "连接并准备检测";
+    $("direct-help").textContent =
+      mode === "device" ? "一键求助" : "体验一键求助（模拟）";
+    $("scope-line").textContent =
+      mode === "device"
+        ? "右脚H1已排除 · 只在本机网页提醒 · 请保持页面前台"
+        : "模拟模式 · 不把模拟事件当作设备检测结果";
     for (let i = 1; i <= 3; i++)
       $("stage-" + i).classList.toggle(
         "current",
         !!r && i === (r.phase === "confirming" ? 2 : 3),
       );
     $("elder-pill").textContent = !r
-      ? "等待演示"
+      ? mode === "device"
+        ? "等待检测"
+        : "等待演示"
       : {
           confirming: "等待回应",
           cancelled: "已回应",
@@ -218,7 +264,9 @@
     $("elder-symbol").textContent =
       r?.phase === "confirming" ? "?" : r?.phase === "alert" ? "!" : "✓";
     $("elder-title").textContent = !r
-      ? "安心出行，家人在身边"
+      ? mode === "device"
+        ? "请连接双鞋并准备检测"
+        : "开始一次功能演示"
       : r.phase === "confirming"
         ? "请在弹窗中选择是否需要帮助"
         : r.phase === "cancelled"
@@ -227,16 +275,26 @@
             ? "本次求助已经核实处理"
             : "求助提醒已在本页生成";
     $("elder-message").textContent = !r
-      ? "点击上方“模拟疑似跌倒”，体验 10 秒确认。需要帮助会立即生成网页提醒；未回应时也会生成提醒。"
+      ? mode === "device"
+        ? "连接左右鞋，正常站稳采集基准，再开始自动检测。"
+        : "点击“模拟疑似跌倒”，体验10秒确认；演示不会冒充设备结果。"
       : r.phase === "confirming"
         ? "如果需要帮助，请立即选择；不需要帮助可取消本次求助。"
         : r.phase === "cancelled"
           ? "本次确认已结束，没有生成求助提醒。可以再次开始演示。"
           : r.phase === "resolved"
-            ? "演示过程已保存在下方记录中，可以开始下一次展示。"
+            ? "本次过程已保存在下方记录中。实际检测请站稳后重新开始。"
             : "请查看右侧或下方的监护人提醒区。本机网页提醒没有发送到另一部手机。";
     $("inline-countdown").hidden = !confirm;
     if (confirm) {
+      $("confirm-source").textContent =
+        confirm.source === "device"
+          ? "设备检测 · 疑似跌倒"
+          : "模拟演示 · 疑似跌倒";
+      $("confirm-note").textContent =
+        confirm.source === "device"
+          ? "压力变化是疑似候选，请据实选择；右H1未计入。"
+          : "此事件为模拟演示，不是设备检测结果。";
       const seconds = Math.max(
         0,
         Math.ceil((confirm.deadlineAt - Date.now()) / 1000),
@@ -279,7 +337,7 @@
         : r?.phase === "cancelled"
           ? "长者在 10 秒内选择了“不需要帮助”，本次确认结束。"
           : r?.phase === "resolved"
-            ? "处理时间及回应过程已保存到本机演示记录。"
+            ? "处理时间及回应过程已保存到本机记录，来源已分别标记。"
             : "产生求助后，这里会显示提醒原因、时间和处理状态，并弹出网页提醒。";
     $("guardian-time").textContent = alert
       ? "求助时间：" + date(alert.alertedAt)
@@ -302,6 +360,7 @@
       beep();
     } else if (!alert) close($("alert-dialog"));
     renderHistory();
+    session?.render(mode, !!a);
   }
   function act(action) {
     const r = store.active();
@@ -312,7 +371,17 @@
   }
   function start(immediate) {
     void sound();
-    const result = store.start(immediate);
+    if (mode === "device" && !immediate) {
+      if (session.calibratedThisSession && session.model.ready(Date.now()))
+        void session.arm().catch((e) => toast(e.message));
+      else $("devices").scrollIntoView({ behavior: "smooth" });
+      return;
+    }
+    if (mode === "device") session.stop("已主动求助，自动检测暂停。");
+    const result =
+      mode === "demo"
+        ? store.start(immediate)
+        : store.startSource("manual", {}, true);
     if (result.blocked) {
       toast("请先回应或核实处理当前求助。");
       return;
@@ -347,9 +416,10 @@
   };
   $("export").onclick = () => {
     const data = {
-      version: 4,
-      source: "local_function_demo",
-      notice: "本机功能演示，不是实际跌倒采集或远程送达记录",
+      version: 5,
+      source: "device_and_demo_separate",
+      notice:
+        "设备候选不是跌倒真值；模拟事件单独标记。所有记录只在本机，不代表远程送达。右H1固定排除。",
       exportedAt: new Date().toISOString(),
       records: store.rows,
     };
@@ -359,7 +429,7 @@
       url = URL.createObjectURL(blob),
       a = document.createElement("a");
     a.href = url;
-    a.download = "步衡_功能演示记录.json";
+    a.download = "步衡_设备与演示记录_V5.json";
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
@@ -370,6 +440,8 @@
     }
   });
   document.addEventListener("visibilitychange", () => {
+    if (document.hidden && session)
+      session.stop("网页已进入后台，自动检测暂停。已有求助继续保留原期限。");
     if (!document.hidden) {
       if (store.active()) $("resume-note").hidden = false;
       store.tick();
@@ -381,6 +453,38 @@
     (r) => r.phase === "confirming" && Date.now() >= r.deadlineAt,
   );
   if (resumed) $("resume-note").hidden = false;
+  session = new DeviceSession({
+    onCandidate(metadata) {
+      const result = store.startSource("device", metadata);
+      if (!result.blocked) {
+        $("resume-note").hidden = true;
+        render();
+      }
+    },
+    onChange: render,
+    onError: toast,
+    canStart: () => mode === "device" && !document.hidden && !store.active(),
+  });
+  for (const side of ["L", "R"]) {
+    $("connect-" + side).onclick = () => session.connect(side);
+    $("disconnect-" + side).onclick = () => session.disconnect(side);
+  }
+  $("calibrate").onclick = () =>
+    session.calibrate().catch((e) => toast(e.message));
+  $("arm").onclick = () => session.arm().catch((e) => toast(e.message));
+  $("stop").onclick = () => {
+    session.stop("已暂停检测。请站稳后再开始。");
+    render();
+  };
+  $("mode").onchange = () => {
+    session.stop("模式已切换，设备自动检测暂停。");
+    mode = $("mode").value;
+    render();
+  };
+  window.addEventListener("pagehide", () => {
+    session.model.stop();
+    for (const side of ["L", "R"]) session.disconnect(side);
+  });
   store.tick();
   render();
   setInterval(() => {
@@ -388,6 +492,7 @@
     if (now - lastTick > 2000 && store.active())
       $("resume-note").hidden = false;
     lastTick = now;
+    session.tick(now);
     store.tick();
     render();
   }, 200);

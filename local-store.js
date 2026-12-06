@@ -4,15 +4,27 @@
   else root.LocalHelp = factory(root.HelpEngine);
 })(globalThis, function (E) {
   "use strict";
-  const KEY = "buheng-one-page-v4";
+  const KEY = "buheng-seven-channel-v5",
+    sources = ["demo", "device", "manual"];
   const time = (v) => Number.isSafeInteger(v) && v >= 0;
+  function meta(value) {
+    if (!value || typeof value !== "object") return {};
+    const m = {};
+    if (["L", "R"].includes(value.foot)) m.foot = value.foot;
+    if (typeof value.key === "string") m.key = value.key.slice(0, 160);
+    if ([14, 15].includes(value.mask)) m.mask = value.mask;
+    if (typeof value.ratio === "number" && Number.isFinite(value.ratio))
+      m.ratio = value.ratio;
+    if (time(value.lowMs)) m.lowMs = value.lowMs;
+    return m;
+  }
   function valid(r) {
     return (
       r &&
       typeof r.id === "string" &&
       r.id.length > 0 &&
       r.id.length < 100 &&
-      r.source === "test" &&
+      sources.includes(r.source) &&
       time(r.createdAt) &&
       r.deadlineAt === r.createdAt + E.WINDOW_MS &&
       ["confirming", "alert", "cancelled", "resolved"].includes(r.phase) &&
@@ -32,6 +44,7 @@
       const seen = new Set();
       return a
         .filter((r) => valid(r) && !seen.has(r.id) && !!seen.add(r.id))
+        .map((r) => ({ ...r, meta: meta(r.meta) }))
         .sort((a, b) => b.createdAt - a.createdAt)
         .slice(0, 100);
     } catch {
@@ -83,21 +96,26 @@
         this.rows.find((r) => ["confirming", "alert"].includes(r.phase)) || null
       );
     }
-    start(immediate = false) {
+    startSource(source, metadata = {}, immediate = false) {
       this.tick();
+      if (!sources.includes(source)) throw Error("Invalid incident source");
       if (this.active()) return { blocked: true, row: this.active() };
       const at = this.now();
-      let row = E.create({ id: this.id(), at, source: "test" });
+      let row = E.create({ id: this.id(), at, source });
+      row.meta = meta(metadata);
       if (immediate) row = E.step(row, "help", at);
       this.rows.unshift(row);
       this.save();
       return { row };
     }
+    start(immediate = false) {
+      return this.startSource("demo", {}, immediate);
+    }
     act(id, action) {
       this.load();
-      const old = this.rows.find((r) => r.id === id);
-      if (!old) return null;
-      const next = E.step(old, action, this.now());
+      const r = this.rows.find((r) => r.id === id);
+      if (!r) return null;
+      const next = E.step(r, action, this.now());
       this.rows = this.rows.map((r) => (r.id === id ? next : r));
       this.save();
       return next;
