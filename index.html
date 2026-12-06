@@ -1,79 +1,277 @@
 <!doctype html>
 <html lang="zh-CN">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f5f7fb"><meta name="description" content="步衡鞋垫安卓蓝牙用户端：设备连接、压力异常提醒、用户反馈与本机事件记录。"><title>步衡 · 让每一步都有回应</title><link rel="icon" href="data:,"><link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="style.css"><script src="config.js" defer></script><script src="core.js" defer></script><script src="ble.js" defer></script><script src="pair.js" defer></script><script src="app.js" defer></script></head>
-<body>
-<svg class="svg-library" aria-hidden="true"><defs>
- <symbol id="ic-step" viewBox="0 0 24 24"><path d="M9 3c3-1 4 3 3 6l-2 5c-1 3 0 5-2 6-3 1-5-1-4-4l1-7c0-3 1-5 4-6Zm9 3c3 0 3 4 2 6l-1 3c-1 2 0 4-2 5-2 1-4-1-3-3l1-6c0-3 1-5 3-5Z"/></symbol>
- <symbol id="ic-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v11h-6v-7H9v7H3z"/></symbol>
- <symbol id="ic-bell" viewBox="0 0 24 24"><path d="M5 10a7 7 0 0 1 14 0c0 7 3 7 3 8H2c0-1 3-1 3-8m4 11h6"/></symbol>
- <symbol id="ic-device" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M10 18h4m-3-12 3 3-3 3 3 3m-3-9v9"/></symbol>
- <symbol id="ic-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 3c-1 0-1 1-1 2m0 3h.01"/></symbol>
- <symbol id="ic-bluetooth" viewBox="0 0 24 24"><path d="m7 6 10 12-5 4V2l5 4L7 18"/></symbol>
- <symbol id="ic-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
- <symbol id="ic-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v6l4 2"/></symbol>
- <symbol id="ic-phone" viewBox="0 0 24 24"><path d="m6 2 4 5-3 3c2 4 4 6 7 7l3-3 5 4c-2 6-8 4-13-1S1 5 6 2Z"/></symbol>
- <symbol id="ic-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10h.01"/></symbol>
- <symbol id="ic-download" viewBox="0 0 24 24"><path d="M12 3v12m-4-4 4 4 4-4M4 17v4h16v-4"/></symbol>
- <symbol id="ic-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
- <symbol id="ic-warning" viewBox="0 0 24 24"><path d="m12 3 10 18H2zM12 9v5m0 3h.01"/></symbol>
- <symbol id="ic-wave" viewBox="0 0 24 24"><path d="M2 12h4l3-7 5 14 3-7h5"/></symbol>
-</defs></svg>
-<div class="layout">
- <aside class="sidebar">
-  <a href="#home" class="brand"><span class="brand-icon"><svg><use href="#ic-step"/></svg></span><span>步衡<small>BUHENG</small></span></a>
-  <div class="sidebar-caption">与每一步同行</div>
-  <nav class="desktop-nav" aria-label="主导航"><a href="#home" data-nav="home"><svg><use href="#ic-home"/></svg>首页</a><a href="#history" data-nav="history"><svg><use href="#ic-bell"/></svg>提醒记录<span id="nav-count" class="nav-count" hidden>0</span></a><a href="#device" data-nav="device"><svg><use href="#ic-device"/></svg>我的设备</a><a href="#help" data-nav="help"><svg><use href="#ic-help"/></svg>使用帮助</a></nav>
-  <div class="sidebar-bottom"><svg><use href="#ic-info"/></svg><p>本页保存到你的设备<br>请保持网页在前台使用</p><span>用户端 · V1.1 双鞋</span></div>
- </aside>
- <div class="main-shell">
-  <header class="topbar"><a class="mobile-brand" href="#home"><svg><use href="#ic-step"/></svg>步衡</a><span class="page-caption" id="page-caption">今天，也从容迈步</span><div class="top-actions"><span id="mode-label" class="mode-label">设备模式</span><span id="connection-pill" class="connection-pill">未连接</span><button class="button small outline connect-trigger"><svg><use href="#ic-bluetooth"/></svg><span>连接鞋垫</span></button></div></header>
-  <main>
-   <div id="demo-banner" class="demo-banner" hidden><div><strong>正在体验演示</strong><span>连接、设备状态和提醒均为模拟，不代表真实测量。</span></div><button id="exit-demo" class="text-button">退出演示</button></div>
-   <div id="storage-warning" class="notice warning" hidden>本机存储不可用，记录暂时只在本页。离开前请导出。</div>
-   <div id="background-warning" class="notice warning" hidden>页面曾进入后台，蓝牙接收可能暂停。请检查连接和最后更新时间。</div>
-   <section class="page" id="page-home" data-page="home">
-    <div class="page-heading"><div><div class="eyebrow">你的日常同行伙伴</div><h1>每一步，都有回应<span class="title-dot">。</span></h1><p>连接鞋垫，查看设备状态，及时回应每一次提醒。</p></div><span class="date-label" id="today-label"></span></div>
-    <div id="pending-banner" class="pending-banner" hidden><svg><use href="#ic-warning"/></svg><div><strong id="pending-title">有一条提醒等待确认</strong><p>请结合当前情况查看，压力异常不能直接确认摔倒。</p></div><button class="button dark" id="review-alert">查看提醒</button></div>
-    <div class="home-grid">
-     <section class="hero-card">
-      <div class="hero-content"><span id="hero-label" class="hero-label"><svg><use href="#ic-bluetooth"/></svg>从连接开始</span><h2 id="hero-title">让鞋垫与你<br>保持连接</h2><p id="hero-description">打开手机蓝牙，连接你的鞋垫。设备状态与异常提醒会显示在这里。</p><button class="button primary connect-trigger" id="hero-connect"><svg><use href="#ic-bluetooth"/></svg><span>连接我的鞋垫</span></button><button class="text-button" id="start-demo">还没带设备？先体验演示</button></div>
-      <div class="hero-art" aria-hidden="true"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="art-tag"><svg><use href="#ic-bluetooth"/></svg><span>随步相伴</span></div><svg class="insole-art" viewBox="0 0 240 330"><defs><linearGradient id="sole-gradient" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fcfdff"/><stop offset="1" stop-color="#cbd7f2"/></linearGradient><linearGradient id="sole-shadow" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#7e92c4"/><stop offset="1" stop-color="#aebce0"/></linearGradient></defs><g transform="translate(21 11) rotate(-17 102 155)"><path fill="url(#sole-shadow)" stroke="none" d="M128 15C166 9 187 33 185 67C183 96 162 126 152 158C140 194 164 232 151 269C143 294 121 310 95 303C60 295 56 260 62 231C68 204 43 179 35 151C24 112 30 69 51 49C67 34 83 43 95 30C108 17 115 14 128 15Z" transform="translate(6 9)"/><path fill="url(#sole-gradient)" stroke="#b3c3e4" stroke-width="1.5" d="M128 15C166 9 187 33 185 67C183 96 162 126 152 158C140 194 164 232 151 269C143 294 121 310 95 303C60 295 56 260 62 231C68 204 43 179 35 151C24 112 30 69 51 49C67 34 83 43 95 30C108 17 115 14 128 15Z"/><path d="M127 32C156 25 170 47 164 72C156 109 131 142 133 177C135 209 151 239 133 268C118 293 83 285 81 258C77 227 88 215 67 183C42 148 44 91 59 72C73 55 91 65 104 46C112 35 118 32 127 32Z" stroke="#bdcce8" stroke-dasharray="4 5" fill="none"/>
-      <g fill="#6b7fc4" stroke="#edf2ff" stroke-width="3"><circle cx="140" cy="60" r="15"/><circle cx="66" cy="93" r="14"/><circle cx="64" cy="166" r="14"/><circle cx="109" cy="258" r="16"/></g><g fill="#d1dcf3" stroke="none" opacity=".65"><circle cx="140" cy="60" r="26"/><circle cx="66" cy="93" r="24"/><circle cx="64" cy="166" r="24"/><circle cx="109" cy="258" r="28"/></g><path d="M140 60 66 93 64 166 109 258" stroke="#889bd0" stroke-width="1" stroke-dasharray="3 5" fill="none"/></g></svg><div class="art-bottom"><span class="tiny-dot"></span>图示仅为测点示意</div></div>
-     </section>
-     <section class="card status-card"><div class="section-head"><h2>此刻的状态</h2><svg><use href="#ic-wave"/></svg></div><div class="status-line"><span class="status-icon"><svg><use href="#ic-bluetooth"/></svg></span><div><span>蓝牙连接</span><strong id="summary-link">尚未连接设备</strong></div></div><div class="status-line"><span class="status-icon mint"><svg><use href="#ic-check"/></svg></span><div><span>异常监测</span><strong id="summary-monitor">等待设备报告</strong></div></div><div class="status-line"><span class="status-icon peach"><svg><use href="#ic-clock"/></svg></span><div><span>最近更新</span><strong id="summary-update">尚未收到数据</strong></div></div><p class="subtle-note">“已连接”不等于数据正常，监测状态以设备最近报告为准。</p></section>
-     <section class="card recent-card"><div class="section-head"><div><span class="eyebrow">留意，也留痕</span><h2>最近的提醒</h2></div><a class="text-link" href="#history">查看全部</a></div><div id="recent-events" class="recent-events"></div></section>
-     <section class="card actions-card"><div class="section-head"><h2>需要时，随手可用</h2></div><button class="action-tile" id="test-reminder"><span class="action-icon lavender"><svg><use href="#ic-bell"/></svg></span><span><strong>测试一次提醒</strong><small>熟悉提醒与确认流程</small></span></button><button class="action-tile" id="contact-shortcut"><span class="action-icon peach"><svg><use href="#ic-phone"/></svg></span><span><strong>我的紧急联系人</strong><small id="contact-shortcut-label">设置需要时可以拨打的号码</small></span></button></section>
-    </div>
-    <section id="demo-panel" class="demo-panel" hidden><div><strong>演示控制台</strong><p>用于检查页面流程，模拟事件会单独标记。</p></div><div class="demo-actions"><button class="button outline" id="demo-alert">模拟压力异常</button><button class="button outline" id="demo-stale">暂停心跳</button><button class="button outline" id="demo-disconnect">模拟左鞋断连</button><button class="button outline" id="demo-reconnect">恢复连接</button></div></section>
-    <div class="home-footnote"><svg><use href="#ic-info"/></svg><p>当前提供压力异常提醒，尚不能确认摔倒。网页需保持前台使用，锁屏或关闭后不能保证持续接收。</p></div>
-   </section>
-   <section class="page" id="page-history" data-page="history" hidden>
-    <div class="page-heading"><div><div class="eyebrow">每次提醒，都有记录</div><h1>提醒记录</h1><p>记录保存在当前浏览器中，真实记录与演示记录分开。</p></div><button class="button outline" id="export-history"><svg><use href="#ic-download"/></svg>导出记录</button></div>
-    <div class="history-summary"><div><span>当前来源</span><strong id="history-source">真实设备</strong></div><div><span>待确认提醒</span><strong id="history-pending">0</strong></div><div><span>已保留记录</span><strong id="history-total">0</strong></div></div>
-    <section class="card"><div class="history-tools"><div class="filter-buttons" aria-label="记录筛选"><button data-filter="all" class="selected" aria-pressed="true">全部</button><button data-filter="pending" aria-pressed="false">待确认</button><button data-filter="answered" aria-pressed="false">已反馈</button><button data-filter="test" aria-pressed="false">测试</button></div><button class="text-button danger" id="clear-history">清空已处理记录</button></div><div id="history-list" class="history-list"></div><p class="subtle-note" id="history-limit">最多保留 300 条。清除浏览器数据会删除本机记录；需要保留时请先导出。</p></section>
-   </section>
-   <section class="page" id="page-device" data-page="device" hidden>
-    <div class="page-heading"><div><div class="eyebrow">了解你的日常伙伴</div><h1>我的设备</h1><p>连接、数据和传感器状态，一处查看。</p></div></div>
-    <div class="shoe-pair" id="shoe-pair">
-     <section class="card shoe-card"><div class="section-head"><h2>左鞋</h2><span class="tag">独立蓝牙连接</span></div><h3 id="shoe-name-L">尚未连接</h3><p class="shoe-id" id="shoe-id-L">等待设备身份</p><dl class="detail-list"><div><dt>接收状态</dt><dd id="shoe-state-L">未连接</dd></div><div><dt>最近更新</dt><dd id="shoe-age-L">尚未收到数据</dd></div><div><dt>异常监测</dt><dd id="shoe-monitor-L">当前未知</dd></div><div><dt>数据质量</dt><dd id="shoe-quality-L">当前未知</dd></div></dl><div class="shoe-buttons"><button class="button primary" id="connect-L">连接左鞋</button><button class="button outline" id="disconnect-L" disabled>断开左鞋</button><button class="text-button" id="test-L" disabled>左鞋设备提醒测试</button></div></section>
-     <section class="card shoe-card"><div class="section-head"><h2>右鞋</h2><span class="tag">独立蓝牙连接</span></div><h3 id="shoe-name-R">尚未连接</h3><p class="shoe-id" id="shoe-id-R">等待设备身份</p><dl class="detail-list"><div><dt>接收状态</dt><dd id="shoe-state-R">未连接</dd></div><div><dt>最近更新</dt><dd id="shoe-age-R">尚未收到数据</dd></div><div><dt>异常监测</dt><dd id="shoe-monitor-R">当前未知</dd></div><div><dt>数据质量</dt><dd id="shoe-quality-R">当前未知</dd></div></dl><div class="shoe-buttons"><button class="button primary" id="connect-R">连接右鞋</button><button class="button outline" id="disconnect-R" disabled>断开右鞋</button><button class="text-button" id="test-R" disabled>右鞋设备提醒测试</button></div></section>
-    </div><div class="pair-tools"><p>每只鞋单独授权和连接。更换鞋垫或刷新网页后请重新核对左右鞋。</p><button class="text-button danger" id="disconnect-device">断开全部设备</button></div><div class="device-grid sensor-overview">
-    <section class="card"><div class="section-head"><h2>传感器检查</h2><span class="tag">左右脚各四点</span></div><div class="sensor-foot"><strong>左脚</strong><div id="sensors-L" class="sensor-grid"></div></div><div class="sensor-foot"><strong>右脚</strong><div id="sensors-R" class="sensor-grid"></div></div><p class="subtle-note">H1 大拇趾区，H2 小拇趾区，H3 中足外侧，H4 脚跟。设备模式下 ADC 为原始读数，演示模式均为模拟；未标定时不换算 N。“量程内”不代表传感器故障已被排除。</p></section></div>
-    <section class="card compatibility-card"><div class="section-head"><h2>手机与浏览器</h2></div><dl class="detail-list"><div><dt>安全网页环境</dt><dd id="compat-secure">检查中</dd></div><div><dt>网页蓝牙接口</dt><dd id="compat-bluetooth">检查中</dd></div><div><dt>页面是否在前台</dt><dd id="compat-visible">检查中</dd></div></dl><p class="subtle-note">推荐安卓 Chrome。左右鞋均需运行配套 BLE 程序；Wi-Fi 采集版不提供此服务。电池电量未接入测量时不显示百分比。</p></section>
-   </section>
-   <section class="page" id="page-help" data-page="help" hidden>
-    <div class="page-heading"><div><div class="eyebrow">用得明白，更从容</div><h1>使用帮助</h1><p>第一次使用，从这里开始。</p></div></div>
-    <section class="card steps-card"><h2>连接只需几个步骤</h2><ol><li><span>打开设备</span><p>给鞋垫设备独立供电，打开安卓手机蓝牙。</p></li><li><span>连接鞋垫</span><p>使用安卓 Chrome 打开本页，到设备页先点“连接左鞋”选择 BH-L，再点“连接右鞋”选择 BH-R。</p></li><li><span>核对状态</span><p>核对左右鞋最近更新时间。第一阶段 BLE 程序仅采样和测试链路，自动异常算法尚未启用。请保持网页前台。</p></li><li><span>回应提醒</span><p>出现异常时结合当前情况选择“我没事”或“需要帮助”。</p></li></ol></section>
-    <div class="help-grid"><section class="card contact-card"><div class="section-head"><h2>紧急联系人</h2><svg><use href="#ic-phone"/></svg></div><p>号码只保存在本机。需要帮助时由你主动点击拨打，不会自动通知家属。</p><form id="contact-form"><label for="contact-name">称呼</label><input id="contact-name" maxlength="24" placeholder="例如：家人"><label for="contact-phone">电话号码</label><input id="contact-phone" type="tel" maxlength="24" autocomplete="tel" placeholder="输入需要时拨打的号码"><div class="row-buttons"><button type="submit" class="button primary">保存到本机</button><button type="button" id="delete-contact" class="text-button danger">删除联系人</button></div></form></section><section class="card preferences-card"><h2>提醒偏好</h2><label class="switch-row"><span><strong>前台声音提醒</strong><small>收到新提醒时播放短提示音</small></span><input type="checkbox" id="sound-enabled"></label><label class="switch-row"><span><strong>尝试振动提醒</strong><small>仅在浏览器和手机支持时生效</small></span><input type="checkbox" id="vibration-enabled"></label><p class="subtle-note">声音和振动都不能保证在锁屏、后台或静音环境下生效。</p></section></div>
-    <section class="card faq"><h2>常见问题</h2><details><summary>现在还需要连接鞋垫 Wi-Fi 吗？</summary><p>这个用户端使用蓝牙，不需要加入鞋垫热点。你们的数据采集阶段仍可以使用原 Wi-Fi 网页。</p></details><details><summary>手机锁屏后还能收到提醒吗？</summary><p>普通网页可能被系统暂停或回收，不能保证锁屏后持续接收。长期后台提醒需要另行设计安卓 App 方案。</p></details><details><summary>“我没事”会怎样处理？</summary><p>先将反馈保存在本机，再尝试发送到设备。设备确认与本机保存分别显示；发送失败时可以重新发送。</p></details><details><summary>“需要帮助”会自动打电话吗？</summary><p>不会。它会记录反馈，并提供拨打已保存联系人的入口，需要你主动点击。当前没有远程通知服务。</p></details><details><summary>压力异常是否就是摔倒？</summary><p>不是。抬脚、脱鞋等也可能造成受力变化。当前提示不能确认摔倒，需要结合现场情况和后续算法验证。</p></details><details><summary>找不到设备怎么办？</summary><p>确认固件已实现本页的蓝牙服务，设备已供电并广播。原 V2 只有 Wi-Fi 功能，单独打开这个网页不能让旧固件增加蓝牙。</p></details></section>
-   </section>
-   <footer><span>步衡 · 与每一步同行</span><span>本机记录 · 蓝牙接入 · V1.1 双鞋</span></footer>
-  </main>
- </div>
-</div>
-<nav class="bottom-nav" aria-label="手机导航"><a href="#home" data-nav="home"><svg><use href="#ic-home"/></svg><span>首页</span></a><a href="#history" data-nav="history"><svg><use href="#ic-bell"/></svg><span>提醒</span></a><a href="#device" data-nav="device"><svg><use href="#ic-device"/></svg><span>设备</span></a><a href="#help" data-nav="help"><svg><use href="#ic-help"/></svg><span>帮助</span></a></nav>
-<dialog id="alert-dialog" class="alert-dialog" aria-labelledby="alert-title"><div class="alert-dialog-body"><span class="alert-symbol"><svg><use href="#ic-warning"/></svg></span><span class="tag" id="alert-source">设备提醒</span><h2 id="alert-title">压力异常，请确认</h2><p id="alert-description"></p><div class="alert-time" id="alert-time"></div><div class="alert-actions"><button class="button primary" id="feedback-okay">我没事</button><button class="button help-button" id="feedback-help">需要帮助</button></div><button class="text-button" id="alert-later">稍后确认</button><p class="subtle-note">仅凭压力变化不能确认摔倒，请结合当前情况处理。</p></div></dialog>
-<dialog id="message-dialog"><div class="dialog-body"><div class="dialog-heading"><h2 id="message-title">提示</h2><button class="icon-button" id="message-close" aria-label="关闭"><svg><use href="#ic-close"/></svg></button></div><p id="message-body"></p><div id="message-extra"></div><div class="dialog-buttons"><button class="button outline" id="message-cancel">取消</button><button class="button primary" id="message-confirm">确定</button></div></div></dialog>
-<div id="toast" class="toast" role="status" hidden></div>
-<noscript>本页需要启用 JavaScript 才能连接蓝牙和显示设备状态。</noscript>
-</body></html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#176c5d" />
+    <meta name="referrer" content="no-referrer" />
+    <title>步衡 · 家人守护</title>
+    <link rel="icon" href="icon.svg" />
+    <link rel="stylesheet" href="style.css?v=4" />
+    <script src="incident-engine.js?v=4" defer></script>
+    <script src="local-store.js?v=4" defer></script>
+    <script src="app.js?v=4" defer></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <a href="./" class="brand"
+        ><img src="icon.svg" alt="" /><span
+          >步衡<small>家人守护</small></span
+        ></a
+      >
+      <nav aria-label="页面导航">
+        <a href="#care">守护总览</a><a href="#history">事件记录</a
+        ><a href="#about">演示说明</a>
+      </nav>
+      <span class="pill green">同页功能展示</span>
+    </header>
+    <main>
+      <section class="hero" id="care">
+        <div class="hero-copy">
+          <span class="eyebrow">BUHENG · CARE FOR EVERY STEP</span>
+          <h1>把每一次求助，<br />变成及时的回应。</h1>
+          <p>
+            老人确认、监护提醒、事件处理，集中在一个页面。<br />体验一次从疑似跌倒到家人回应的完整过程。
+          </p>
+          <div class="hero-buttons">
+            <button id="start-demo" class="button primary">模拟疑似跌倒</button
+            ><button id="direct-help" class="button outline">
+              体验一键求助
+            </button>
+          </div>
+          <p class="scope">
+            功能演示 · 提醒仅在本机网页显示 · 未启用自动跌倒识别
+          </p>
+        </div>
+        <div class="hero-art" aria-hidden="true">
+          <div class="care-circle">
+            <svg viewBox="0 0 220 200">
+              <path
+                d="M110 164C48 124 25 96 43 65c17-29 51-20 67 0 16-20 50-29 67 0 18 31-5 59-67 99Z"
+                fill="#d5ebdf"
+              />
+              <path
+                d="M39 104h43l16-29 23 64 18-35h43"
+                fill="none"
+                stroke="#226d58"
+                stroke-width="6"
+                stroke-linejoin="round"
+                stroke-linecap="round"
+              /></svg
+            ><span>让家人看见需要</span>
+          </div>
+          <span class="art-note">10 秒确认 · 及时回应</span>
+        </div>
+      </section>
+      <div id="storage-warning" class="notice warning" role="status" hidden>
+        浏览器无法保存本机记录，刷新后可能丢失。请保持当前页面打开。
+      </div>
+      <div id="resume-note" class="notice warning" role="status" hidden>
+        页面刚从后台或刷新恢复。已补算倒计时；后台暂停期间，网页无法保证准时弹窗。
+      </div>
+      <section class="journey" aria-label="求助流程">
+        <div id="stage-1" class="journey-step">
+          <span>1</span>
+          <div><strong>出现疑似跌倒</strong><small>开始确认</small></div>
+        </div>
+        <i aria-hidden="true"></i>
+        <div id="stage-2" class="journey-step">
+          <span>2</span>
+          <div><strong>10 秒内回应</strong><small>选择是否需要帮助</small></div>
+        </div>
+        <i aria-hidden="true"></i>
+        <div id="stage-3" class="journey-step">
+          <span>3</span>
+          <div><strong>监护人核实</strong><small>确认收到与处理</small></div>
+        </div>
+      </section>
+      <div class="section-heading">
+        <div>
+          <span class="eyebrow">ONE PAGE, TWO ROLES</span>
+          <h2>一页，看见两端的回应</h2>
+        </div>
+        <label class="sound-control"
+          ><input id="sound" type="checkbox" />开启提醒声音</label
+        >
+      </div>
+      <section class="care-grid" aria-label="老人和监护人功能区">
+        <article class="panel elder-panel">
+          <div class="panel-heading">
+            <div class="role-icon" aria-hidden="true">♡</div>
+            <div>
+              <span class="eyebrow">老人确认区</span>
+              <h2><span id="elder-name">长者</span>，您需要帮助吗？</h2>
+            </div>
+            <span class="pill" id="elder-pill">等待演示</span>
+          </div>
+          <div class="elder-state">
+            <div id="elder-symbol" class="state-symbol" aria-hidden="true">
+              ✓
+            </div>
+            <h3 id="elder-title">安心出行，家人在身边</h3>
+            <p id="elder-message">
+              点击上方“模拟疑似跌倒”，体验 10
+              秒确认。需要帮助会立即生成网页提醒；未回应时也会生成提醒。
+            </p>
+            <div class="inline-countdown" id="inline-countdown" hidden>
+              <strong id="inline-seconds">10</strong><span>秒确认窗口</span>
+            </div>
+          </div>
+          <div class="elder-facts">
+            <span>需要帮助：立即提醒</span><span>不需要帮助：取消本次求助</span
+            ><span>未回应：10 秒后提醒</span>
+          </div>
+        </article>
+        <article class="panel guardian-panel" id="guardian-panel">
+          <div class="panel-heading">
+            <div class="role-icon" aria-hidden="true">⌂</div>
+            <div>
+              <span class="eyebrow">监护人提醒区</span>
+              <h2>每一次需要，都认真回应</h2>
+            </div>
+            <span class="pill" id="guardian-pill">暂无求助</span>
+          </div>
+          <div class="guardian-state" id="guardian-state">
+            <span class="guardian-state-icon" aria-hidden="true">◌</span>
+            <h3 id="guardian-title">等待家人的回应</h3>
+            <p id="guardian-message">
+              产生求助后，这里会显示提醒原因、时间和处理状态，并弹出网页提醒。
+            </p>
+            <p class="guardian-time" id="guardian-time"></p>
+            <div class="guardian-actions" id="guardian-actions" hidden>
+              <button id="show-alert" class="button danger">查看求助提醒</button
+              ><button id="ack" class="button outline">
+                我已看到，正在联系</button
+              ><button id="resolve" class="button primary" hidden>
+                已核实并处理
+              </button>
+            </div>
+          </div>
+          <p class="panel-note">本页演示提醒，不代表消息已发送至另一部手机。</p>
+        </article>
+      </section>
+      <section class="summary" aria-label="本机演示统计">
+        <div><span>演示事件</span><strong id="stat-total">0</strong></div>
+        <div><span>待核实求助</span><strong id="stat-pending">0</strong></div>
+        <div><span>取消求助</span><strong id="stat-cancelled">0</strong></div>
+        <div><span>已核实处理</span><strong id="stat-resolved">0</strong></div>
+      </section>
+      <section id="history" class="history-section">
+        <div class="section-heading">
+          <div>
+            <span class="eyebrow">CARE TIMELINE</span>
+            <h2>每一次回应，都有记录</h2>
+          </div>
+          <button id="export" class="text-button">导出演示记录</button>
+        </div>
+        <div id="history-list" class="history-list"></div>
+      </section>
+      <section id="about" class="about-grid">
+        <article class="panel">
+          <span class="eyebrow">简单开始</span>
+          <h2>三种情况，一次讲清楚</h2>
+          <ol class="guide">
+            <li>
+              <b>不需要帮助</b>
+              <p>
+                触发模拟后，在 10 秒内选择“不需要帮助”，记录显示本次求助已取消。
+              </p>
+            </li>
+            <li>
+              <b>需要帮助</b>
+              <p>选择“需要帮助”，立即在监护人区域显示求助，并弹出网页提醒。</p>
+            </li>
+            <li>
+              <b>没有回应</b>
+              <p>触发后不操作，倒计时结束自动显示“10 秒未回应，请联系核实”。</p>
+            </li>
+          </ol>
+          <p class="note">“未回应”表示没有收到选择，不用于判断老人是否晕倒。</p>
+        </article>
+        <article class="panel">
+          <span class="eyebrow">演示设置</span>
+          <h2>让展示更贴近你们的项目</h2>
+          <form id="profile-form">
+            <label for="name">页面中的长者称呼</label>
+            <div class="name-row">
+              <input
+                id="name"
+                maxlength="20"
+                placeholder="例如：张奶奶"
+                autocomplete="off"
+              /><button class="button outline" type="submit">保存称呼</button>
+            </div>
+          </form>
+          <details>
+            <summary>这个版本可以展示什么？</summary>
+            <p>
+              老人弹窗、10
+              秒确认、即时求助、监护人网页提醒、确认收到、处理完成及事件记录均在同一页面运行。
+            </p>
+            <p>
+              当前使用模拟按钮触发，不连接鞋垫分类器。记录保存在当前浏览器，不会通过
+              GitHub
+              在不同手机之间同步。关闭或锁屏可能暂停页面，不能保证后台准时报警。
+            </p>
+            <p>
+              本版无需注册、服务器配对或通知权限。姓名和演示记录仅保存在本机浏览器。
+            </p>
+          </details>
+          <details>
+            <summary>为什么新演示按钮有时不可用？</summary>
+            <p>
+              当前确认尚未结束，或求助尚未核实处理。请先回应，或在监护人区域确认收到并完成处理；新事件不会覆盖已有求助。
+            </p>
+          </details>
+        </article>
+      </section>
+      <footer>
+        <span>步衡 · 家人守护</span><span>同页功能展示 V4 · 工程演示</span>
+      </footer>
+    </main>
+    <dialog
+      id="confirm-dialog"
+      aria-labelledby="confirm-title"
+      aria-describedby="confirm-description"
+    >
+      <div class="dialog-body">
+        <span class="pill amber">疑似跌倒 · 功能演示</span>
+        <div class="dialog-icon" aria-hidden="true">!</div>
+        <h2 id="confirm-title">您需要帮助吗？</h2>
+        <p id="confirm-description">
+          请根据您现在的情况选择。<br />10 秒内未回应，也会在本页提醒监护人。
+        </p>
+        <div class="countdown">
+          <strong id="seconds">10</strong><span>秒后生成网页求助提醒</span>
+        </div>
+        <div class="dialog-buttons">
+          <button id="yes" class="button danger">需要帮助</button
+          ><button id="no" class="button safe">不需要帮助</button>
+        </div>
+        <p class="dialog-note">演示提醒仅在当前浏览器中显示。</p>
+      </div>
+    </dialog>
+    <dialog
+      id="alert-dialog"
+      aria-labelledby="alert-title"
+      aria-describedby="alert-description"
+    >
+      <div class="dialog-body">
+        <span class="pill red">监护人提醒 · 功能演示</span>
+        <div class="dialog-icon" aria-hidden="true">!</div>
+        <h2 id="alert-title">家人需要您及时回应</h2>
+        <p id="alert-description">疑似跌倒，10 秒未回应，请立即联系核实。</p>
+        <p id="alert-time" class="note"></p>
+        <div class="dialog-buttons">
+          <button id="alert-ack" class="button danger">
+            我已看到，正在联系</button
+          ><button id="alert-later" class="button outline">稍后查看</button>
+        </div>
+        <p class="dialog-note">
+          确认收到后，仍需实际核实情况。此处为本机网页演示。
+        </p>
+      </div>
+    </dialog>
+    <div id="toast" role="status" hidden></div>
+  </body>
+</html>
