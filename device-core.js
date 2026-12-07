@@ -9,6 +9,14 @@
   const finite = (v) => typeof v === "number" && Number.isFinite(v);
   const phases = ["idle", "calibrating", "ready", "armed", "latched"];
   const indices = (s) => (s === "L" ? [0, 1, 2, 3] : [1, 2, 3]);
+  function expandWire(p){
+    if(Array.isArray(p)&&p[0]==='S3'){
+      const keys=['mask','phase','base','ratio','low_ms','event','at','cal_id','watch','ok','reason'];
+      if(p.length!==9||!Array.isArray(p[8])||p[8].length!==keys.length)throw Error('设备数据结构不完整');
+      return {v:3,type:'status',foot:p[1],device_id:p[2],boot_id:p[3],uptime_ms:p[4],seq:p[5],adc:p[6],filtered:p[7],det:Object.fromEntries(keys.map((k,i)=>[k,p[8][i]]))};
+    }
+    return p;
+  }
   function validate(p) {
     if (
       !p ||
@@ -73,9 +81,9 @@
     }
     parse(bytes) {
       try {
-        const p = JSON.parse(
+        const p = expandWire(JSON.parse(
           new TextDecoder("utf-8", { fatal: true }).decode(bytes),
-        );
+        ));
         if (!validate(p))
           throw Error("固件协议或检测通道不匹配；右脚必须排除H1。");
         this.packet(p);
