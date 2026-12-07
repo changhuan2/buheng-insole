@@ -212,7 +212,7 @@ globalThis.DeviceSession = class DeviceSession {
       );
       if (generation !== this.generation) return;
       const result = this.model.enable(watch, Date.now());
-      this.message = "自动检测中：左H1～H4，右H2～H4；右H1不参与。";
+      this.message = "自动检测中，请保持网页前台。";
       if (result?.candidate) this.capture(result.candidate);
     } catch (e) {
       if (generation === this.generation) {
@@ -314,8 +314,8 @@ globalThis.DeviceSession = class DeviceSession {
         (!live && f.connection === "connected"
           ? "数据未更新，不能开始检测。"
           : side === "R"
-            ? "H1固定排除。H2小趾、H3中足外侧、H4脚跟参与检测。"
-            : "H1拇趾、H2小趾、H3中足外侧、H4脚跟参与检测。");
+            ? "检测位置：H2 后跟、H3 中足外侧、H4 小拇指。"
+            : "检测位置：H1 大拇指、H2 后跟、H3 中足外侧、H4 小拇指。");
     }
     const connected = ["L", "R"].filter((s) =>
       this.model.healthy(s, now),

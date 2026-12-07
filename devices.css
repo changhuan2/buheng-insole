@@ -62,7 +62,6 @@
 }
 .sensor-grid .excluded strong {
   font-size: 17px;
-  text-decoration: line-through;
 }
 .ratio-row {
   display: flex;

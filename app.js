@@ -156,7 +156,7 @@
             (r.meta.foot === "R" ? "右脚H2～H4" : "左脚H1～H4") +
               "触发；连续减载 " +
               ((r.meta.lowMs || 0) / 1000).toFixed(2) +
-              " 秒；右H1始终排除。",
+              " 秒。",
           ),
         );
       if (r.alertedAt !== null)
@@ -237,7 +237,7 @@
       mode === "device" ? "一键求助" : "体验一键求助（模拟）";
     $("scope-line").textContent =
       mode === "device"
-        ? "右脚H1已排除 · 只在本机网页提醒 · 请保持页面前台"
+        ? "只在本机网页提醒 · 请保持页面前台"
         : "模拟模式 · 不把模拟事件当作设备检测结果";
     for (let i = 1; i <= 3; i++)
       $("stage-" + i).classList.toggle(
@@ -293,7 +293,7 @@
           : "模拟演示 · 疑似跌倒";
       $("confirm-note").textContent =
         confirm.source === "device"
-          ? "压力变化是疑似候选，请据实选择；右H1未计入。"
+          ? "压力变化是疑似候选，请据实选择。"
           : "此事件为模拟演示，不是设备检测结果。";
       const seconds = Math.max(
         0,

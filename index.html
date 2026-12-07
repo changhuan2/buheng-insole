@@ -7,15 +7,15 @@
     <meta name="referrer" content="no-referrer" />
     <title>步衡 · 七通道自动检测</title>
     <link rel="icon" href="icon.svg" />
-    <link rel="stylesheet" href="style.css?v=5" />
-    <link rel="stylesheet" href="devices.css?v=5" />
-    <script src="incident-engine.js?v=5" defer></script>
-    <script src="local-store.js?v=5" defer></script>
-    <script src="device-config.js?v=5" defer></script>
-    <script src="device-core.js?v=5" defer></script>
-    <script src="ble.js?v=5" defer></script>
-    <script src="device-session.js?v=5" defer></script>
-    <script src="app.js?v=5" defer></script>
+    <link rel="stylesheet" href="style.css?v=5.1" />
+    <link rel="stylesheet" href="devices.css?v=5.1" />
+    <script src="incident-engine.js?v=5.1" defer></script>
+    <script src="local-store.js?v=5.1" defer></script>
+    <script src="device-config.js?v=5.1" defer></script>
+    <script src="device-core.js?v=5.1" defer></script>
+    <script src="ble.js?v=5.1" defer></script>
+    <script src="device-session.js?v=5.1" defer></script>
+    <script src="app.js?v=5.1" defer></script>
   </head>
   <body>
     <header class="topbar">
@@ -50,7 +50,7 @@
             ><button id="direct-help" class="button outline">一键求助</button>
           </div>
           <p class="scope" id="scope-line">
-            右脚H1已排除 · 只在本机网页提醒 · 请保持页面前台
+            只在本机网页提醒 · 请保持页面前台
           </p>
         </div>
         <div class="hero-art" aria-hidden="true">
@@ -85,7 +85,6 @@
             <span class="eyebrow">DEVICE CONNECTION</span>
             <h2>七路压力，双鞋检测</h2>
           </div>
-          <span class="pill amber">右脚 H1 故障，固定排除</span>
         </div>
         <div class="device-guide">
           <b>使用顺序</b><span>连接左鞋和右鞋</span
@@ -101,12 +100,12 @@
               </div>
               <span class="pill" id="link-state-L">未连接</span>
             </div>
-            <p id="device-info-L" class="note">检测使用 H1、H2、H3、H4。</p>
+            <p id="device-info-L" class="note">检测位置：H1 大拇指、H2 后跟、H3 中足外侧、H4 小拇指。</p>
             <div class="sensor-grid">
-              <div><span>H1 拇趾</span><strong id="f-L-0">—</strong></div>
-              <div><span>H2 小趾</span><strong id="f-L-1">—</strong></div>
+              <div><span>H1 大拇指</span><strong id="f-L-0">—</strong></div>
+              <div><span>H2 后跟</span><strong id="f-L-1">—</strong></div>
               <div><span>H3 中足外侧</span><strong id="f-L-2">—</strong></div>
-              <div><span>H4 脚跟</span><strong id="f-L-3">—</strong></div>
+              <div><span>H4 小拇指</span><strong id="f-L-3">—</strong></div>
             </div>
             <div class="ratio-row">
               <span>相对站立负载</span><strong id="ratio-L">—</strong
@@ -139,15 +138,15 @@
               <span class="pill" id="link-state-R">未连接</span>
             </div>
             <p id="device-info-R" class="note">
-              检测只用 H2、H3、H4，H1不参与任何负载计算。
+              检测位置：H2 后跟、H3 中足外侧、H4 小拇指。
             </p>
             <div class="sensor-grid">
               <div class="excluded">
-                <span>H1 已排除</span><strong>不计入</strong>
+                <span>H1 大拇指</span><strong>未启用</strong>
               </div>
-              <div><span>H2 小趾</span><strong id="f-R-1">—</strong></div>
+              <div><span>H2 后跟</span><strong id="f-R-1">—</strong></div>
               <div><span>H3 中足外侧</span><strong id="f-R-2">—</strong></div>
-              <div><span>H4 脚跟</span><strong id="f-R-3">—</strong></div>
+              <div><span>H4 小拇指</span><strong id="f-R-3">—</strong></div>
             </div>
             <div class="ratio-row">
               <span>相对站立负载</span><strong id="ratio-R">—</strong
@@ -331,9 +330,9 @@
             </div>
           </form>
           <details>
-            <summary>右脚H1怎样排除？</summary>
+            <summary>当前监测哪些位置？</summary>
             <p>
-              右鞋程序只对H2～H4采集基准并检测；网页要求右鞋使用14号掩码，并用同样三路重新核对负载比。没有使用估算H1。
+              H1为大拇指，H2为后跟，H3为中足外侧，H4为小拇指。当前左鞋监测四个位置，右鞋监测后跟、中足外侧和小拇指。
             </p>
           </details>
           <details>
